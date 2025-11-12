@@ -1,0 +1,3518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <meta name="description" content="Enterprise-grade AWS Serverless Attendance System with Face Recognition">
+    <meta name="theme-color" content="#1a252f">
+    <title>AWS Serverless Attendance System - Enterprise Edition</title>
+    
+    <style>
+        /* ============================================
+           CSS CUSTOM PROPERTIES & RESET
+           ============================================ */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            /* Color Palette */
+            --primary-dark: #1a252f;
+            --secondary-dark: #2c3e50;
+            --tertiary-dark: #34495e;
+            --accent-blue: #3498db;
+            --accent-blue-hover: #2980b9;
+            --accent-green: #27ae60;
+            --accent-green-hover: #229954;
+            --accent-red: #e74c3c;
+            --accent-orange: #f39c12;
+            --accent-purple: #9b59b6;
+            --light-gray: #ecf0f1;
+            --medium-gray: #bdc3c7;
+            --dark-gray: #7f8c8d;
+            --bg-card: #f8f9fa;
+            --border-color: #e9ecef;
+            --text-primary: #2d3748;
+            --text-secondary: #718096;
+            --white: #ffffff;
+            
+            /* Shadows */
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.1);
+            --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.15);
+            --shadow-lg: 0 10px 40px rgba(0, 0, 0, 0.2);
+            --shadow-xl: 0 20px 60px rgba(0, 0, 0, 0.3);
+            
+            /* Transitions */
+            --transition-fast: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            --transition-bounce: all 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            
+            /* Z-index layers */
+            --z-base: 1;
+            --z-sticky: 100;
+            --z-modal: 1000;
+            --z-toast: 2000;
+            --z-loader: 3000;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 
+                         'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+            background: linear-gradient(135deg, var(--primary-dark) 0%, var(--tertiary-dark) 100%);
+            min-height: 100vh;
+            padding: 15px;
+            color: var(--text-primary);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            line-height: 1.6;
+            position: relative;
+        }
+
+        /* ============================================
+           TOAST NOTIFICATION SYSTEM
+           ============================================ */
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: var(--z-toast);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-width: 400px;
+            pointer-events: none;
+        }
+
+        .toast {
+            background: var(--white);
+            padding: 16px 20px;
+            border-radius: 12px;
+            box-shadow: var(--shadow-xl);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            pointer-events: all;
+            transform: translateX(450px);
+            opacity: 0;
+            animation: slideInRight 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55) forwards;
+            border-left: 4px solid var(--accent-blue);
+            min-width: 320px;
+        }
+
+        .toast.removing {
+            animation: slideOutRight 0.3s ease forwards;
+        }
+
+        @keyframes slideInRight {
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideOutRight {
+            to {
+                transform: translateX(450px);
+                opacity: 0;
+            }
+        }
+
+        .toast-icon {
+            font-size: 24px;
+            flex-shrink: 0;
+            animation: iconPop 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        @keyframes iconPop {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+
+        .toast-content {
+            flex: 1;
+        }
+
+        .toast-title {
+            font-weight: 700;
+            font-size: 14px;
+            margin-bottom: 4px;
+            color: var(--text-primary);
+        }
+
+        .toast-message {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.4;
+        }
+
+        .toast-close {
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            color: var(--dark-gray);
+            padding: 4px;
+            border-radius: 4px;
+            transition: var(--transition-fast);
+            flex-shrink: 0;
+        }
+
+        .toast-close:hover {
+            background: var(--light-gray);
+            color: var(--text-primary);
+        }
+
+        .toast.success { border-left-color: var(--accent-green); }
+        .toast.error { border-left-color: var(--accent-red); }
+        .toast.warning { border-left-color: var(--accent-orange); }
+        .toast.info { border-left-color: var(--accent-blue); }
+
+        .toast-progress {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: 3px;
+            background: var(--accent-blue);
+            border-radius: 0 0 12px 12px;
+            animation: progressBar 5s linear forwards;
+        }
+
+        @keyframes progressBar {
+            from { width: 100%; }
+            to { width: 0%; }
+        }
+
+        /* ============================================
+           MODAL SYSTEM
+           ============================================ */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(4px);
+            z-index: var(--z-modal);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            opacity: 0;
+            animation: fadeIn 0.3s ease forwards;
+        }
+
+        .modal-overlay.removing {
+            animation: fadeOut 0.3s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+
+        @keyframes fadeOut {
+            to { opacity: 0; }
+        }
+
+        .modal {
+            background: var(--white);
+            border-radius: 16px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: var(--shadow-xl);
+            transform: scale(0.9);
+            animation: modalPop 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55) forwards;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal.removing {
+            animation: modalPopOut 0.3s ease forwards;
+        }
+
+        @keyframes modalPop {
+            to { transform: scale(1); }
+        }
+
+        @keyframes modalPopOut {
+            to { transform: scale(0.9); opacity: 0; }
+        }
+
+        .modal-header {
+            padding: 24px 24px 16px;
+            border-bottom: 2px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--secondary-dark);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+            color: var(--dark-gray);
+            padding: 4px 8px;
+            border-radius: 6px;
+            transition: var(--transition-fast);
+            line-height: 1;
+        }
+
+        .modal-close:hover {
+            background: var(--light-gray);
+            color: var(--text-primary);
+        }
+
+        .modal-body {
+            padding: 24px;
+        }
+
+        .modal-footer {
+            padding: 16px 24px;
+            border-top: 2px solid var(--border-color);
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+        }
+
+        /* ============================================
+           SKELETON LOADERS
+           ============================================ */
+        .skeleton {
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+            border-radius: 8px;
+        }
+
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        .skeleton-stat {
+            height: 120px;
+            border-radius: 14px;
+        }
+
+        .skeleton-text {
+            height: 16px;
+            margin-bottom: 8px;
+        }
+
+        .skeleton-text.large {
+            height: 24px;
+        }
+
+        .skeleton-text.small {
+            height: 12px;
+            width: 60%;
+        }
+
+        .skeleton-table-row {
+            height: 50px;
+            margin-bottom: 8px;
+        }
+
+        /* ============================================
+           OFFLINE INDICATOR
+           ============================================ */
+        .offline-banner {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(135deg, var(--accent-red) 0%, #c0392b 100%);
+            color: var(--white);
+            padding: 12px 20px;
+            text-align: center;
+            font-weight: 600;
+            z-index: var(--z-toast);
+            transform: translateY(-100%);
+            transition: transform 0.3s ease;
+            box-shadow: var(--shadow-md);
+        }
+
+        .offline-banner.visible {
+            transform: translateY(0);
+        }
+
+        .offline-banner-icon {
+            margin-right: 8px;
+            font-size: 18px;
+            vertical-align: middle;
+        }
+
+        /* ============================================
+           PROGRESS BAR
+           ============================================ */
+        .progress-container {
+            margin-top: 16px;
+            background: var(--light-gray);
+            border-radius: 10px;
+            overflow: hidden;
+            height: 8px;
+            position: relative;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-green));
+            border-radius: 10px;
+            transition: width 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .progress-bar::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            animation: progressShimmer 1.5s infinite;
+        }
+
+        @keyframes progressShimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .progress-text {
+            margin-top: 8px;
+            font-size: 13px;
+            color: var(--text-secondary);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* ============================================
+           MAIN CONTAINER & LAYOUT
+           ============================================ */
+        .app-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: var(--white);
+            border-radius: 16px;
+            box-shadow: var(--shadow-lg);
+            overflow: hidden;
+            animation: containerFadeIn 0.5s ease;
+        }
+
+        @keyframes containerFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ============================================
+           HEADER SECTION
+           ============================================ */
+        .app-header {
+            background: linear-gradient(135deg, var(--primary-dark) 0%, var(--secondary-dark) 50%, var(--tertiary-dark) 100%);
+            color: var(--white);
+            padding: 35px 30px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .app-header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            animation: headerPulse 15s ease-in-out infinite;
+        }
+
+        @keyframes headerPulse {
+            0%, 100% {
+                transform: scale(1) rotate(0deg);
+                opacity: 0.5;
+            }
+            50% {
+                transform: scale(1.1) rotate(180deg);
+                opacity: 0.3;
+            }
+        }
+
+        .header-content {
+            position: relative;
+            z-index: var(--z-base);
+        }
+
+        .app-header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 12px;
+            letter-spacing: -0.5px;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .app-header .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.95;
+            font-weight: 400;
+            letter-spacing: 0.3px;
+        }
+
+        .header-icon {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            display: inline-block;
+            animation: headerIconBounce 2s ease-in-out infinite;
+        }
+
+        @keyframes headerIconBounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .connection-status {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            backdrop-filter: blur(10px);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent-green);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        .status-dot.offline {
+            background: var(--accent-red);
+            animation: none;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                box-shadow: 0 0 0 0 rgba(39, 174, 96, 0.7);
+            }
+            50% {
+                box-shadow: 0 0 0 8px rgba(39, 174, 96, 0);
+            }
+        }
+
+        /* ============================================
+           NAVIGATION TABS
+           ============================================ */
+        .nav-tabs {
+            display: flex;
+            background: var(--light-gray);
+            border-bottom: 3px solid var(--medium-gray);
+            position: sticky;
+            top: 0;
+            z-index: var(--z-sticky);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .nav-tab {
+            flex: 1;
+            padding: 18px 20px;
+            text-align: center;
+            font-weight: 600;
+            font-size: 1rem;
+            color: var(--dark-gray);
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            border-bottom: 4px solid transparent;
+            position: relative;
+            overflow: hidden;
+            min-height: 44px;
+        }
+
+        .nav-tab::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: var(--accent-blue);
+            transform: translateX(-100%);
+            transition: transform 0.3s ease;
+        }
+
+        .nav-tab:hover {
+            background: rgba(52, 152, 219, 0.1);
+            color: var(--accent-blue);
+        }
+
+        .nav-tab:focus {
+            outline: 2px solid var(--accent-blue);
+            outline-offset: -2px;
+        }
+
+        .nav-tab.active {
+            background: var(--white);
+            color: var(--secondary-dark);
+            border-bottom: 4px solid var(--accent-blue);
+        }
+
+        .nav-tab.active::before {
+            transform: translateX(0);
+        }
+
+        .nav-tab-icon {
+            font-size: 1.3rem;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        /* ============================================
+           TAB CONTENT SECTIONS
+           ============================================ */
+        .tab-content {
+            display: none;
+            padding: 35px 30px;
+            animation: tabSlideIn 0.4s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes tabSlideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        /* ============================================
+           CARDS & PANELS
+           ============================================ */
+        .card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 28px;
+            margin-bottom: 25px;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+            transition: var(--transition-smooth);
+        }
+
+        .card:hover {
+            box-shadow: var(--shadow-md);
+            transform: translateY(-2px);
+        }
+
+        .card-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--secondary-dark);
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .card-title-icon {
+            font-size: 1.6rem;
+            color: var(--accent-blue);
+        }
+
+        .card-description {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+
+        /* ============================================
+           BUTTONS
+           ============================================ */
+        .btn {
+            padding: 14px 32px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            margin: 8px 8px 8px 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            position: relative;
+            overflow: hidden;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            box-shadow: var(--shadow-sm);
+            min-height: 44px;
+            min-width: 44px;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn:focus {
+            outline: 3px solid var(--accent-blue);
+            outline-offset: 2px;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .btn:active:not(:disabled) {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-blue) 0%, #2874a6 100%);
+            color: var(--white);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: linear-gradient(135deg, var(--accent-blue-hover) 0%, #1f618d 100%);
+            box-shadow: 0 6px 20px rgba(52, 152, 219, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, var(--dark-gray) 0%, #566573 100%);
+            color: var(--white);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: linear-gradient(135deg, #5d6d7e 0%, #424949 100%);
+            box-shadow: 0 6px 20px rgba(127, 140, 141, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, var(--accent-green) 0%, #1e8449 100%);
+            color: var(--white);
+        }
+
+        .btn-success:hover:not(:disabled) {
+            background: linear-gradient(135deg, var(--accent-green-hover) 0%, #186a3b 100%);
+            box-shadow: 0 6px 20px rgba(39, 174, 96, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--accent-red) 0%, #c0392b 100%);
+            color: var(--white);
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            background: linear-gradient(135deg, #cb4335 0%, #a93226 100%);
+            box-shadow: 0 6px 20px rgba(231, 76, 60, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .btn-filter {
+            background: var(--light-gray);
+            color: var(--secondary-dark);
+            padding: 11px 22px;
+            font-size: 0.95rem;
+            text-transform: none;
+        }
+
+        .btn-filter:hover {
+            background: var(--medium-gray);
+        }
+
+        .btn-filter.active {
+            background: var(--accent-blue);
+            color: var(--white);
+            box-shadow: 0 4px 12px rgba(52, 152, 219, 0.3);
+        }
+
+        .btn-icon {
+            font-size: 1.2rem;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        /* ============================================
+           CAMERA & VIDEO PREVIEW
+           ============================================ */
+        .camera-container {
+            margin-top: 25px;
+            text-align: center;
+            padding: 20px;
+            background: var(--white);
+            border-radius: 12px;
+            border: 2px dashed var(--medium-gray);
+        }
+
+        .video-wrapper {
+            position: relative;
+            display: inline-block;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+            max-width: 100%;
+        }
+
+        #video {
+            display: block;
+            width: 100%;
+            max-width: 640px;
+            height: auto;
+            border-radius: 12px;
+            background: #000;
+        }
+
+        .video-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 60%;
+            height: 70%;
+            border: 3px solid var(--accent-blue);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: faceScanning 2s ease-in-out infinite;
+        }
+
+        @keyframes faceScanning {
+            0%, 100% {
+                opacity: 0.5;
+                transform: translate(-50%, -50%) scale(1);
+            }
+            50% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1.05);
+            }
+        }
+
+        .face-detection-box {
+            position: absolute;
+            border: 3px solid var(--accent-green);
+            border-radius: 8px;
+            box-shadow: 0 0 20px rgba(39, 174, 96, 0.5);
+            transition: all 0.3s ease;
+        }
+
+        .face-detection-label {
+            position: absolute;
+            top: -30px;
+            left: 0;
+            background: var(--accent-green);
+            color: var(--white);
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        #canvas {
+            display: none;
+        }
+
+        .camera-hints {
+            margin-top: 16px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        .hint {
+            background: rgba(52, 152, 219, 0.1);
+            color: var(--accent-blue);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* ============================================
+           IMAGE PREVIEW
+           ============================================ */
+        .preview-container {
+            margin-top: 25px;
+            text-align: center;
+            padding: 20px;
+            background: var(--white);
+            border-radius: 12px;
+            border: 2px solid var(--accent-green);
+        }
+
+        .preview-wrapper {
+            position: relative;
+            display: inline-block;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+        }
+
+        #preview {
+            max-width: 100%;
+            max-height: 500px;
+            border-radius: 12px;
+            display: block;
+        }
+
+        .preview-badge {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: var(--accent-green);
+            color: var(--white);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            box-shadow: var(--shadow-md);
+        }
+
+        .preview-actions {
+            margin-top: 16px;
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        /* ============================================
+           IMAGE QUALITY FEEDBACK
+           ============================================ */
+        .quality-feedback {
+            margin-top: 16px;
+            padding: 16px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .quality-feedback.good {
+            background: linear-gradient(135deg, #d5f4e6 0%, #abebc6 100%);
+            border-left: 4px solid var(--accent-green);
+        }
+
+        .quality-feedback.warning {
+            background: linear-gradient(135deg, #fcf3cf 0%, #f9e79f 100%);
+            border-left: 4px solid var(--accent-orange);
+        }
+
+        .quality-feedback.error {
+            background: linear-gradient(135deg, #fadbd8 0%, #f5b7b1 100%);
+            border-left: 4px solid var(--accent-red);
+        }
+
+        .quality-icon {
+            font-size: 24px;
+        }
+
+        .quality-text {
+            flex: 1;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        /* ============================================
+           STATISTICS GRID
+           ============================================ */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 22px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, var(--accent-blue) 0%, var(--secondary-dark) 100%);
+            color: var(--white);
+            padding: 32px;
+            border-radius: 14px;
+            text-align: center;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+            position: relative;
+            overflow: hidden;
+            transition: var(--transition-smooth);
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+        }
+
+        .stat-card:nth-child(2) {
+            background: linear-gradient(135deg, var(--accent-green) 0%, #1e8449 100%);
+        }
+
+        .stat-card:nth-child(3) {
+            background: linear-gradient(135deg, var(--accent-orange) 0%, #d68910 100%);
+        }
+
+        .stat-card:nth-child(4) {
+            background: linear-gradient(135deg, var(--accent-purple) 0%, #7d3c98 100%);
+        }
+
+        .stat-value {
+            font-size: 3.5rem;
+            font-weight: 800;
+            margin-bottom: 12px;
+            position: relative;
+            z-index: var(--z-base);
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .stat-label {
+            font-size: 1.05rem;
+            opacity: 0.95;
+            font-weight: 500;
+            position: relative;
+            z-index: var(--z-base);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        .stat-icon {
+            font-size: 2.5rem;
+            opacity: 0.3;
+            position: absolute;
+            bottom: 15px;
+            right: 15px;
+        }
+
+        .stat-trend {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            font-size: 12px;
+            padding: 4px 10px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.2);
+            font-weight: 600;
+        }
+
+        /* ============================================
+           FILTER & SEARCH GROUP
+           ============================================ */
+        .filter-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .filter-label {
+            font-weight: 600;
+            color: var(--secondary-dark);
+            font-size: 1rem;
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 250px;
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 40px 12px 16px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 15px;
+            transition: var(--transition-fast);
+            background: var(--white);
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+        }
+
+        .search-icon {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--dark-gray);
+            font-size: 18px;
+            pointer-events: none;
+        }
+
+        .date-range-picker {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .date-input {
+            padding: 10px 14px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 14px;
+            transition: var(--transition-fast);
+        }
+
+        .date-input:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+        }
+
+        /* ============================================
+           DATA TABLE
+           ============================================ */
+        .table-responsive {
+            overflow-x: auto;
+            margin-top: 20px;
+            border-radius: 10px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--white);
+            font-size: 0.95rem;
+        }
+
+        thead {
+            background: linear-gradient(135deg, var(--secondary-dark) 0%, var(--tertiary-dark) 100%);
+            color: var(--white);
+        }
+
+        th {
+            padding: 16px 14px;
+            text-align: left;
+            font-weight: 700;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 16px 14px;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-primary);
+        }
+
+        tbody tr {
+            transition: var(--transition-fast);
+        }
+
+        tbody tr:hover {
+            background: linear-gradient(90deg, rgba(52, 152, 219, 0.05) 0%, rgba(52, 152, 219, 0.02) 100%);
+            transform: scale(1.01);
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .employee-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: var(--white);
+            margin-right: 10px;
+            vertical-align: middle;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 16px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .badge-checkin {
+            background: linear-gradient(135deg, #d5f4e6 0%, #abebc6 100%);
+            color: var(--accent-green);
+            border: 1px solid var(--accent-green);
+        }
+
+        .badge-checkout {
+            background: linear-gradient(135deg, #fadbd8 0%, #f5b7b1 100%);
+            color: var(--accent-red);
+            border: 1px solid var(--accent-red);
+        }
+
+        .confidence-high {
+            color: var(--accent-green);
+            font-weight: 700;
+        }
+
+        .confidence-medium {
+            color: var(--accent-orange);
+            font-weight: 700;
+        }
+
+        .confidence-low {
+            color: var(--accent-red);
+            font-weight: 700;
+        }
+
+        /* ============================================
+           EMPTY STATE
+           ============================================ */
+        .empty-state {
+            text-align: center;
+            padding: 80px 20px;
+            color: var(--dark-gray);
+        }
+
+        .empty-state-icon {
+            font-size: 5rem;
+            margin-bottom: 24px;
+            opacity: 0.3;
+            animation: emptyFloat 3s ease-in-out infinite;
+        }
+
+        @keyframes emptyFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .empty-state-text {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: var(--text-primary);
+        }
+
+        .empty-state-subtext {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            margin-bottom: 24px;
+        }
+
+        /* ============================================
+           LAST UPDATED INDICATOR
+           ============================================ */
+        .last-updated {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-secondary);
+            font-size: 13px;
+            padding: 12px 16px;
+            background: var(--light-gray);
+            border-radius: 8px;
+            margin-top: 16px;
+        }
+
+        .last-updated-icon {
+            animation: rotate 2s linear infinite;
+            animation-play-state: paused;
+        }
+
+        .last-updated.updating .last-updated-icon {
+            animation-play-state: running;
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* ============================================
+           FOOTER
+           ============================================ */
+        .app-footer {
+            background: linear-gradient(135deg, var(--primary-dark) 0%, var(--secondary-dark) 100%);
+            color: var(--white);
+            text-align: center;
+            padding: 25px 20px;
+            font-size: 0.95rem;
+        }
+
+        .app-footer a {
+            color: var(--accent-blue);
+            text-decoration: none;
+            font-weight: 600;
+            transition: var(--transition-fast);
+        }
+
+        .app-footer a:hover {
+            color: var(--accent-blue-hover);
+            text-decoration: underline;
+        }
+
+        .footer-divider {
+            margin: 0 10px;
+            opacity: 0.5;
+        }
+
+        /* ============================================
+           RESPONSIVE DESIGN - TABLET
+           ============================================ */
+        @media (max-width: 1024px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        /* ============================================
+           RESPONSIVE DESIGN - MOBILE
+           ============================================ */
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+
+            .app-header {
+                padding: 25px 20px;
+            }
+
+            .app-header h1 {
+                font-size: 1.8rem;
+            }
+
+            .app-header .subtitle {
+                font-size: 0.95rem;
+            }
+
+            .header-icon {
+                font-size: 2.2rem;
+            }
+
+            .connection-status {
+                position: static;
+                margin-top: 16px;
+                justify-content: center;
+            }
+
+            .tab-content {
+                padding: 20px 15px;
+            }
+
+            .card {
+                padding: 20px;
+                margin-bottom: 20px;
+            }
+
+            .card-title {
+                font-size: 1.2rem;
+            }
+
+            .btn {
+                width: 100%;
+                margin: 8px 0;
+                justify-content: center;
+            }
+
+            .btn-group {
+                flex-direction: column;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 12px;
+            }
+
+            .stat-value {
+                font-size: 2.5rem;
+            }
+
+            .stat-label {
+                font-size: 0.85rem;
+            }
+
+            .nav-tab {
+                padding: 14px 10px;
+                font-size: 0.9rem;
+            }
+
+            .nav-tab-icon {
+                display: block;
+                margin: 0 0 5px 0;
+                font-size: 1.5rem;
+            }
+
+            table {
+                font-size: 0.85rem;
+            }
+
+            th, td {
+                padding: 10px 8px;
+            }
+
+            .filter-group {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .btn-filter {
+                width: 100%;
+                margin: 5px 0;
+            }
+
+            .search-box {
+                min-width: 100%;
+            }
+
+            .toast-container {
+                left: 10px;
+                right: 10px;
+                max-width: none;
+            }
+
+            .toast {
+                min-width: auto;
+            }
+
+            .modal {
+                margin: 20px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .app-header h1 {
+                font-size: 1.5rem;
+            }
+
+            .stat-value {
+                font-size: 2rem;
+            }
+        }
+
+        /* ============================================
+           PRINT STYLES
+           ============================================ */
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+
+            .app-header,
+            .nav-tabs,
+            .btn,
+            .app-footer,
+            .toast-container,
+            .offline-banner,
+            .filter-group {
+                display: none;
+            }
+
+            .app-container {
+                box-shadow: none;
+                border-radius: 0;
+            }
+
+            .card {
+                page-break-inside: avoid;
+            }
+
+            .tab-content {
+                display: block !important;
+                padding: 20px 0;
+            }
+
+            table {
+                page-break-inside: auto;
+            }
+
+            tr {
+                page-break-inside: avoid;
+                page-break-after: auto;
+            }
+        }
+
+        /* ============================================
+           ACCESSIBILITY IMPROVEMENTS
+           ============================================ */
+        .btn:focus,
+        .nav-tab:focus,
+        .search-input:focus,
+        .date-input:focus {
+            outline: 3px solid var(--accent-blue);
+            outline-offset: 2px;
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        /* Skip to content link */
+        .skip-link {
+            position: absolute;
+            top: -40px;
+            left: 0;
+            background: var(--accent-blue);
+            color: white;
+            padding: 8px;
+            text-decoration: none;
+            z-index: 100;
+        }
+
+        .skip-link:focus {
+            top: 0;
+        }
+
+        /* ============================================
+           HIGH CONTRAST MODE SUPPORT
+           ============================================ */
+        @media (prefers-contrast: high) {
+            :root {
+                --border-color: #000;
+            }
+
+            .btn {
+                border: 2px solid currentColor;
+            }
+
+            .card {
+                border: 2px solid var(--text-primary);
+            }
+        }
+
+        /* ============================================
+           REDUCED MOTION SUPPORT
+           ============================================ */
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        /* ============================================
+           UTILITY CLASSES
+           ============================================ */
+        .hidden {
+            display: none !important;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .mt-1 { margin-top: 10px; }
+        .mt-2 { margin-top: 20px; }
+        .mt-3 { margin-top: 30px; }
+        
+        .mb-1 { margin-bottom: 10px; }
+        .mb-2 { margin-bottom: 20px; }
+        .mb-3 { margin-bottom: 30px; }
+    </style>
+</head>
+<body>
+    <!-- Skip to content link for accessibility -->
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+
+    <!-- Offline indicator banner -->
+    <div id="offlineBanner" class="offline-banner">
+        <span class="offline-banner-icon">📡</span>
+        <span>You're offline. Some features may not work properly.</span>
+    </div>
+
+    <!-- Toast notification container -->
+    <div id="toastContainer" class="toast-container" role="status" aria-live="polite"></div>
+
+    <div class="app-container">
+        <!-- HEADER SECTION -->
+        <header class="app-header">
+            <div class="header-content">
+                <div class="header-icon">🎯</div>
+                <h1>AWS Serverless Attendance System</h1>
+                <p class="subtitle">Face Recognition-Based Attendance Tracking with Real-Time Analytics</p>
+                <div class="connection-status">
+                    <span class="status-dot" id="connectionDot"></span>
+                    <span id="connectionText">Online</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- NAVIGATION TABS -->
+        <nav class="nav-tabs" role="tablist">
+            <button class="nav-tab active" data-tab="attendance" role="tab" aria-selected="true" aria-controls="attendanceTab" id="attendanceTabBtn">
+                <span class="nav-tab-icon">📸</span>
+                <span>Mark Attendance</span>
+            </button>
+            <button class="nav-tab" data-tab="dashboard" role="tab" aria-selected="false" aria-controls="dashboardTab" id="dashboardTabBtn">
+                <span class="nav-tab-icon">📊</span>
+                <span>View Dashboard</span>
+            </button>
+        </nav>
+
+        <main id="main-content">
+            <!-- TAB 1: MARK ATTENDANCE -->
+            <div id="attendanceTab" class="tab-content active" role="tabpanel" aria-labelledby="attendanceTabBtn">
+                <!-- Step 1: Camera -->
+                <div class="card">
+                    <h2 class="card-title">
+                        <span class="card-title-icon">📷</span>
+                        Step 1: Start Camera
+                    </h2>
+                    <p class="card-description">
+                        Click the button below to activate your device camera. Position your face within the frame for optimal capture.
+                    </p>
+                    <div class="camera-hints">
+                        <span class="hint">💡 Ensure good lighting</span>
+                        <span class="hint">👤 Face the camera directly</span>
+                        <span class="hint">📏 Keep 2-3 feet distance</span>
+                    </div>
+                    <button id="startCameraBtn" class="btn btn-primary" aria-label="Start camera">
+                        <span class="btn-icon">🎥</span>
+                        <span>Start Camera</span>
+                    </button>
+
+                    <div id="cameraContainer" class="camera-container hidden">
+                        <div class="video-wrapper">
+                            <video id="video" autoplay playsinline muted aria-label="Camera feed"></video>
+                            <div class="video-overlay"></div>
+                        </div>
+                        <canvas id="canvas"></canvas>
+                    </div>
+                </div>
+
+                <!-- Step 2: Capture -->
+                <div class="card">
+                    <h2 class="card-title">
+                        <span class="card-title-icon">📸</span>
+                        Step 2: Capture Photo
+                    </h2>
+                    <p class="card-description">
+                        Ensure your face is clearly visible and well-lit. Click capture when ready.
+                    </p>
+                    <button id="captureBtn" class="btn btn-secondary" disabled aria-label="Capture photo">
+                        <span class="btn-icon">📷</span>
+                        <span>Capture Photo</span>
+                    </button>
+
+                    <div id="previewContainer" class="preview-container hidden">
+                        <h3 style="margin-bottom: 15px; color: var(--secondary-dark);">Preview:</h3>
+                        <div class="preview-wrapper">
+                            <img id="preview" alt="Captured photo preview">
+                            <span class="preview-badge">✓ Ready</span>
+                        </div>
+                        <div id="qualityFeedback" class="quality-feedback hidden">
+                            <span class="quality-icon">✓</span>
+                            <span class="quality-text"></span>
+                        </div>
+                        <div class="preview-actions">
+                            <button id="retakeBtn" class="btn btn-secondary" aria-label="Retake photo">
+                                <span class="btn-icon">🔄</span>
+                                <span>Retake Photo</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 3: Submit -->
+                <div class="card">
+                    <h2 class="card-title">
+                        <span class="card-title-icon">✅</span>
+                        Step 3: Submit Attendance
+                    </h2>
+                    <p class="card-description">
+                        Submit your photo for face recognition and attendance logging. Processing takes 2-3 seconds.
+                    </p>
+                    <button id="submitBtn" class="btn btn-success" disabled aria-label="Submit attendance">
+                        <span class="btn-icon">🚀</span>
+                        <span>Submit Attendance</span>
+                    </button>
+
+                    <div id="uploadProgress" class="progress-container hidden">
+                        <div class="progress-bar" id="progressBar" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+                        <div class="progress-text">
+                            <span id="progressStatus">Uploading...</span>
+                            <span id="progressPercent">0%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: DASHBOARD -->
+            <div id="dashboardTab" class="tab-content" role="tabpanel" aria-labelledby="dashboardTabBtn">
+                <!-- Statistics Cards -->
+                <div class="stats-grid" id="statsGrid">
+                    <!-- Skeleton loaders will be replaced with actual stats -->
+                    <div class="skeleton skeleton-stat"></div>
+                    <div class="skeleton skeleton-stat"></div>
+                    <div class="skeleton skeleton-stat"></div>
+                    <div class="skeleton skeleton-stat"></div>
+                </div>
+
+                <!-- Filter Options -->
+                <div class="card">
+                    <h2 class="card-title">
+                        <span class="card-title-icon">🔍</span>
+                        Filter & Search Records
+                    </h2>
+                    <div class="filter-group">
+                        <span class="filter-label">Quick Filters:</span>
+                        <button class="btn btn-filter active" data-filter="today" aria-pressed="true">📅 Today</button>
+                        <button class="btn btn-filter" data-filter="week" aria-pressed="false">📆 This Week</button>
+                        <button class="btn btn-filter" data-filter="month" aria-pressed="false">📊 This Month</button>
+                    </div>
+                    
+                    <div class="filter-group mt-2">
+                        <div class="search-box">
+                            <input type="text" id="searchInput" class="search-input" placeholder="Search by name or employee ID..." aria-label="Search attendance records">
+                            <span class="search-icon">🔍</span>
+                        </div>
+                        <div class="date-range-picker">
+                            <input type="date" id="dateFrom" class="date-input" aria-label="Start date">
+                            <span>to</span>
+                            <input type="date" id="dateTo" class="date-input" aria-label="End date">
+                            <button id="applyDateRange" class="btn btn-primary">Apply</button>
+                        </div>
+                    </div>
+
+                    <div class="filter-group mt-2">
+                        <button class="btn btn-primary" id="refreshBtn" aria-label="Refresh data">
+                            <span class="btn-icon">🔄</span>
+                            <span>Refresh</span>
+                        </button>
+                        <button class="btn btn-success" id="exportBtn" aria-label="Export to CSV">
+                            <span class="btn-icon">📥</span>
+                            <span>Export CSV</span>
+                        </button>
+                        <div style="flex: 1;"></div>
+                        <div class="last-updated" id="lastUpdated">
+                            <span class="last-updated-icon">🕐</span>
+                            <span>Last updated: Never</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Records Table -->
+                <div class="card">
+                    <h2 class="card-title">
+                        <span class="card-title-icon">📊</span>
+                        Attendance Records
+                        <span style="margin-left: auto; font-size: 0.9rem; font-weight: 500; color: var(--text-secondary);" id="recordCount"></span>
+                    </h2>
+
+                    <div id="tableContainer" class="table-responsive hidden">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>🕐 Timestamp</th>
+                                    <th>🆔 Employee</th>
+                                    <th>👤 Name</th>
+                                    <th>🏢 Department</th>
+                                    <th>📍 Status</th>
+                                    <th>🎯 Confidence</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody">
+                                <!-- Data populated by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div id="errorContainer" class="hidden">
+                        <div class="error-message" role="alert">
+                            <span class="error-icon">⚠️</span>
+                            <span id="errorMessage"></span>
+                        </div>
+                    </div>
+
+                    <div id="emptyState" class="empty-state hidden">
+                        <div class="empty-state-icon">📭</div>
+                        <div class="empty-state-text">No Records Found</div>
+                        <div class="empty-state-subtext">Try adjusting your filters or date range</div>
+                        <button class="btn btn-primary mt-2" onclick="document.querySelector('[data-filter=today]').click()">
+                            <span class="btn-icon">🔄</span>
+                            <span>Reset Filters</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- FOOTER -->
+        <footer class="app-footer">
+            <p>
+                © 2025 AWS Serverless Attendance System
+                <span class="footer-divider">|</span>
+                Powered by AWS Rekognition, Lambda, DynamoDB & S3
+                <span class="footer-divider">|</span>
+                Built with ❤️ for Enterprise Solutions
+            </p>
+        </footer>
+    </div>
+
+    <!-- AWS SDK v2 -->
+    <script src="https://sdk.amazonaws.com/js/aws-sdk-2.1691.0.min.js"></script>
+
+    <!-- APPLICATION JAVASCRIPT -->
+    <script>
+        'use strict';
+
+        /* ============================================
+           CONFIGURATION OBJECT
+           ============================================ */
+        const CONFIG = {
+            aws: {
+                region: 'ap-south-1',
+                identityPoolId: 'ap-south-1:06dc5d86-376d-4b7f-92b8-0c399021fa20',
+                bucketName: 'attendance-daily-uploads-f13',
+                apiEndpoint: 'https://4p27h5n2l6.execute-api.ap-south-1.amazonaws.com/prod/attendance'
+            },
+            camera: {
+                video: {
+                    width: { ideal: 1280, max: 1920 },
+                    height: { ideal: 720, max: 1080 },
+                    facingMode: 'user',
+                    aspectRatio: { ideal: 16/9 }
+                }
+            },
+            upload: {
+                imageQuality: 0.92,
+                maxRetries: 3,
+                retryDelay: 1000
+            },
+            dashboard: {
+                autoRefreshInterval: 10000, // 10 seconds
+                animationDelay: 50
+            },
+            imageValidation: {
+                minWidth: 640,
+                minHeight: 480,
+                maxSize: 5 * 1024 * 1024 // 5MB
+            }
+        };
+
+        /* ============================================
+           LOGGER UTILITY
+           ============================================ */
+        const Logger = {
+            /**
+             * Log info message with timestamp
+             * @param {string} message - The message to log
+             * @param {*} data - Optional data to log
+             */
+            info(message, data = null) {
+                const timestamp = new Date().toISOString();
+                console.log(`[${timestamp}] ℹ️ ${message}`, data || '');
+            },
+
+            /**
+             * Log success message
+             * @param {string} message - The message to log
+             * @param {*} data - Optional data to log
+             */
+            success(message, data = null) {
+                const timestamp = new Date().toISOString();
+                console.log(`[${timestamp}] ✅ ${message}`, data || '');
+            },
+
+            /**
+             * Log error message
+             * @param {string} message - The error message
+             * @param {Error} error - The error object
+             */
+            error(message, error = null) {
+                const timestamp = new Date().toISOString();
+                console.error(`[${timestamp}] ❌ ${message}`, error || '');
+            },
+
+            /**
+             * Log warning message
+             * @param {string} message - The warning message
+             * @param {*} data - Optional data to log
+             */
+            warn(message, data = null) {
+                const timestamp = new Date().toISOString();
+                console.warn(`[${timestamp}] ⚠️ ${message}`, data || '');
+            },
+
+            /**
+             * Log performance metrics
+             * @param {string} operation - The operation name
+             * @param {number} duration - Duration in milliseconds
+             */
+            perf(operation, duration) {
+                const timestamp = new Date().toISOString();
+                console.log(`[${timestamp}] ⚡ ${operation} completed in ${duration}ms`);
+            }
+        };
+
+        /* ============================================
+           TOAST NOTIFICATION SYSTEM
+           ============================================ */
+        const Toast = {
+            container: null,
+
+            /**
+             * Initialize toast container
+             */
+            init() {
+                this.container = document.getElementById('toastContainer');
+            },
+
+            /**
+             * Show a toast notification
+             * @param {string} title - Toast title
+             * @param {string} message - Toast message
+             * @param {string} type - Toast type (success, error, warning, info)
+             * @param {number} duration - Display duration in ms
+             */
+            show(title, message, type = 'info', duration = 5000) {
+                const icons = {
+                    success: '✅',
+                    error: '❌',
+                    warning: '⚠️',
+                    info: 'ℹ️'
+                };
+
+                const toast = document.createElement('div');
+                toast.className = `toast ${type}`;
+                toast.innerHTML = `
+                    <span class="toast-icon">${icons[type]}</span>
+                    <div class="toast-content">
+                        <div class="toast-title">${this.sanitize(title)}</div>
+                        <div class="toast-message">${this.sanitize(message)}</div>
+                    </div>
+                    <button class="toast-close" aria-label="Close notification">×</button>
+                    <div class="toast-progress"></div>
+                `;
+
+                const closeBtn = toast.querySelector('.toast-close');
+                closeBtn.addEventListener('click', () => this.remove(toast));
+
+                this.container.appendChild(toast);
+
+                // Auto remove after duration
+                if (duration > 0) {
+                    setTimeout(() => this.remove(toast), duration);
+                }
+
+                // Trigger haptic feedback if supported
+                if ('vibrate' in navigator) {
+                    navigator.vibrate(50);
+                }
+
+                Logger.info(`Toast shown: ${title} - ${message}`);
+            },
+
+            /**
+             * Remove a toast notification
+             * @param {HTMLElement} toast - The toast element to remove
+             */
+            remove(toast) {
+                toast.classList.add('removing');
+                setTimeout(() => {
+                    if (toast.parentNode) {
+                        toast.parentNode.removeChild(toast);
+                    }
+                }, 300);
+            },
+
+            /**
+             * Sanitize HTML to prevent XSS
+             * @param {string} str - String to sanitize
+             * @returns {string} Sanitized string
+             */
+            sanitize(str) {
+                const div = document.createElement('div');
+                div.textContent = str;
+                return div.innerHTML;
+            },
+
+            success(title, message, duration) {
+                this.show(title, message, 'success', duration);
+            },
+
+            error(title, message, duration) {
+                this.show(title, message, 'error', duration);
+            },
+
+            warning(title, message, duration) {
+                this.show(title, message, 'warning', duration);
+            },
+
+            info(title, message, duration) {
+                this.show(title, message, 'info', duration);
+            }
+        };
+
+        /* ============================================
+           MODAL SYSTEM
+           ============================================ */
+        const Modal = {
+            /**
+             * Show a confirmation modal
+             * @param {string} title - Modal title
+             * @param {string} message - Modal message
+             * @returns {Promise<boolean>} True if confirmed, false otherwise
+             */
+            confirm(title, message) {
+                return new Promise((resolve) => {
+                    const overlay = document.createElement('div');
+                    overlay.className = 'modal-overlay';
+                    overlay.innerHTML = `
+                        <div class="modal">
+                            <div class="modal-header">
+                                <div class="modal-title">
+                                    <span>❓</span>
+                                    <span>${this.sanitize(title)}</span>
+                                </div>
+                                <button class="modal-close" aria-label="Close">×</button>
+                            </div>
+                            <div class="modal-body">
+                                <p>${this.sanitize(message)}</p>
+                            </div>
+                            <div class="modal-footer">
+                                <button class="btn btn-secondary" data-action="cancel">Cancel</button>
+                                <button class="btn btn-primary" data-action="confirm">Confirm</button>
+                            </div>
+                        </div>
+                    `;
+
+                    document.body.appendChild(overlay);
+
+                    const modal = overlay.querySelector('.modal');
+                    const closeModal = (result) => {
+                        overlay.classList.add('removing');
+                        modal.classList.add('removing');
+                        setTimeout(() => {
+                            document.body.removeChild(overlay);
+                            resolve(result);
+                        }, 300);
+                    };
+
+                    overlay.querySelector('[data-action="confirm"]').addEventListener('click', () => closeModal(true));
+                    overlay.querySelector('[data-action="cancel"]').addEventListener('click', () => closeModal(false));
+                    overlay.querySelector('.modal-close').addEventListener('click', () => closeModal(false));
+                    overlay.addEventListener('click', (e) => {
+                        if (e.target === overlay) closeModal(false);
+                    });
+
+                    // ESC key to close
+                    const escHandler = (e) => {
+                        if (e.key === 'Escape') {
+                            closeModal(false);
+                            document.removeEventListener('keydown', escHandler);
+                        }
+                    };
+                    document.addEventListener('keydown', escHandler);
+                });
+            },
+
+            /**
+             * Show an alert modal
+             * @param {string} title - Modal title
+             * @param {string} message - Modal message
+             * @returns {Promise<void>}
+             */
+            alert(title, message) {
+                return new Promise((resolve) => {
+                    const overlay = document.createElement('div');
+                    overlay.className = 'modal-overlay';
+                    overlay.innerHTML = `
+                        <div class="modal">
+                            <div class="modal-header">
+                                <div class="modal-title">
+                                    <span>ℹ️</span>
+                                    <span>${this.sanitize(title)}</span>
+                                </div>
+                                <button class="modal-close" aria-label="Close">×</button>
+                            </div>
+                            <div class="modal-body">
+                                <p>${this.sanitize(message)}</p>
+                            </div>
+                            <div class="modal-footer">
+                                <button class="btn btn-primary" data-action="ok">OK</button>
+                            </div>
+                        </div>
+                    `;
+
+                    document.body.appendChild(overlay);
+
+                    const modal = overlay.querySelector('.modal');
+                    const closeModal = () => {
+                        overlay.classList.add('removing');
+                        modal.classList.add('removing');
+                        setTimeout(() => {
+                            document.body.removeChild(overlay);
+                            resolve();
+                        }, 300);
+                    };
+
+                    overlay.querySelector('[data-action="ok"]').addEventListener('click', closeModal);
+                    overlay.querySelector('.modal-close').addEventListener('click', closeModal);
+                    overlay.addEventListener('click', (e) => {
+                        if (e.target === overlay) closeModal();
+                    });
+                });
+            },
+
+            sanitize(str) {
+                const div = document.createElement('div');
+                div.textContent = str;
+                return div.innerHTML;
+            }
+        };
+
+        /* ============================================
+           CONNECTION MONITOR
+           ============================================ */
+        const ConnectionMonitor = {
+            isOnline: navigator.onLine,
+
+            /**
+             * Initialize connection monitoring
+             */
+            init() {
+                this.updateUI();
+                
+                window.addEventListener('online', () => {
+                    this.isOnline = true;
+                    this.updateUI();
+                    Toast.success('Connection Restored', 'You are back online');
+                    Logger.success('Internet connection restored');
+                });
+
+                window.addEventListener('offline', () => {
+                    this.isOnline = false;
+                    this.updateUI();
+                    Toast.warning('Connection Lost', 'You are currently offline');
+                    Logger.warn('Internet connection lost');
+                });
+            },
+
+            /**
+             * Update UI to reflect connection status
+             */
+            updateUI() {
+                const banner = document.getElementById('offlineBanner');
+                const dot = document.getElementById('connectionDot');
+                const text = document.getElementById('connectionText');
+
+                if (this.isOnline) {
+                    banner.classList.remove('visible');
+                    dot.classList.remove('offline');
+                    text.textContent = 'Online';
+                } else {
+                    banner.classList.add('visible');
+                    dot.classList.add('offline');
+                    text.textContent = 'Offline';
+                }
+            }
+        };
+
+        /* ============================================
+           LOCAL STORAGE MANAGER (Session-based)
+           ============================================ */
+        const StorageManager = {
+            /**
+             * Save preferences to memory (not localStorage as it's not supported)
+             */
+            preferences: {},
+
+            savePreference(key, value) {
+                this.preferences[key] = value;
+                Logger.info(`Preference saved: ${key} = ${value}`);
+            },
+
+            getPreference(key, defaultValue = null) {
+                return this.preferences[key] !== undefined ? this.preferences[key] : defaultValue;
+            }
+        };
+
+        /* ============================================
+           AWS INITIALIZATION
+           ============================================ */
+        AWS.config.region = CONFIG.aws.region;
+        AWS.config.credentials = new AWS.CognitoIdentityCredentials({
+            IdentityPoolId: CONFIG.aws.identityPoolId
+        });
+
+        const s3 = new AWS.S3({
+            params: { Bucket: CONFIG.aws.bucketName },
+            region: CONFIG.aws.region
+        });
+
+        /* ============================================
+           DOM ELEMENTS
+           ============================================ */
+        const DOM = {
+            // Attendance Tab
+            startCameraBtn: document.getElementById('startCameraBtn'),
+            captureBtn: document.getElementById('captureBtn'),
+            submitBtn: document.getElementById('submitBtn'),
+            retakeBtn: document.getElementById('retakeBtn'),
+            video: document.getElementById('video'),
+            canvas: document.getElementById('canvas'),
+            preview: document.getElementById('preview'),
+            cameraContainer: document.getElementById('cameraContainer'),
+            previewContainer: document.getElementById('previewContainer'),
+            qualityFeedback: document.getElementById('qualityFeedback'),
+            uploadProgress: document.getElementById('uploadProgress'),
+            progressBar: document.getElementById('progressBar'),
+            progressStatus: document.getElementById('progressStatus'),
+            progressPercent: document.getElementById('progressPercent'),
+
+            // Dashboard Tab
+            statsGrid: document.getElementById('statsGrid'),
+            tableBody: document.getElementById('tableBody'),
+            tableContainer: document.getElementById('tableContainer'),
+            errorContainer: document.getElementById('errorContainer'),
+            errorMessage: document.getElementById('errorMessage'),
+            emptyState: document.getElementById('emptyState'),
+            refreshBtn: document.getElementById('refreshBtn'),
+            exportBtn: document.getElementById('exportBtn'),
+            searchInput: document.getElementById('searchInput'),
+            dateFrom: document.getElementById('dateFrom'),
+            dateTo: document.getElementById('dateTo'),
+            applyDateRange: document.getElementById('applyDateRange'),
+            lastUpdated: document.getElementById('lastUpdated'),
+            recordCount: document.getElementById('recordCount')
+        };
+
+        /* ============================================
+           APPLICATION STATE
+           ============================================ */
+        const State = {
+            stream: null,
+            capturedBlob: null,
+            currentFilter: 'today',
+            autoRefreshInterval: null,
+            allRecords: [],
+            filteredRecords: [],
+            uploadAttempts: 0,
+            isUploading: false
+        };
+
+        /* ============================================
+           IMAGE VALIDATION & QUALITY CHECK
+           ============================================ */
+        const ImageValidator = {
+            /**
+             * Validate captured image quality
+             * @param {Blob} blob - Image blob to validate
+             * @returns {Promise<Object>} Validation result
+             */
+            async validate(blob) {
+                return new Promise((resolve) => {
+                    const img = new Image();
+                    const url = URL.createObjectURL(blob);
+
+                    img.onload = () => {
+                        const result = {
+                            isValid: true,
+                            warnings: [],
+                            errors: []
+                        };
+
+                        // Check resolution
+                        if (img.width < CONFIG.imageValidation.minWidth || img.height < CONFIG.imageValidation.minHeight) {
+                            result.errors.push(`Image resolution too low: ${img.width}x${img.height}`);
+                            result.isValid = false;
+                        }
+
+                        // Check file size
+                        if (blob.size > CONFIG.imageValidation.maxSize) {
+                            result.warnings.push('Image size is large, compressing...');
+                        }
+
+                        // Check aspect ratio
+                        const aspectRatio = img.width / img.height;
+                        if (aspectRatio < 1.2 || aspectRatio > 1.9) {
+                            result.warnings.push('Unusual aspect ratio detected');
+                        }
+
+                        // Analyze brightness (simple check)
+                        const canvas = document.createElement('canvas');
+                        canvas.width = img.width;
+                        canvas.height = img.height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0);
+
+                        try {
+                            const imageData = ctx.getImageData(0, 0, img.width, img.height);
+                            const data = imageData.data;
+                            let brightness = 0;
+
+                            for (let i = 0; i < data.length; i += 4) {
+                                brightness += (data[i] + data[i + 1] + data[i + 2]) / 3;
+                            }
+
+                            brightness = brightness / (data.length / 4);
+
+                            if (brightness < 50) {
+                                result.warnings.push('Image is too dark, use better lighting');
+                            } else if (brightness > 220) {
+                                result.warnings.push('Image is overexposed, reduce lighting');
+                            }
+
+                            result.brightness = brightness;
+                        } catch (e) {
+                            Logger.warn('Could not analyze image brightness', e);
+                        }
+
+                        URL.revokeObjectURL(url);
+                        resolve(result);
+                    };
+
+                    img.onerror = () => {
+                        URL.revokeObjectURL(url);
+                        resolve({
+                            isValid: false,
+                            errors: ['Failed to load image'],
+                            warnings: []
+                        });
+                    };
+
+                    img.src = url;
+                });
+            },
+
+            /**
+             * Display validation feedback to user
+             * @param {Object} result - Validation result
+             */
+            showFeedback(result) {
+                const feedbackEl = DOM.qualityFeedback;
+                const textEl = feedbackEl.querySelector('.quality-text');
+                const iconEl = feedbackEl.querySelector('.quality-icon');
+
+                feedbackEl.classList.remove('hidden', 'good', 'warning', 'error');
+
+                if (!result.isValid) {
+                    feedbackEl.classList.add('error');
+                    iconEl.textContent = '❌';
+                    textEl.textContent = result.errors.join('. ');
+                } else if (result.warnings.length > 0) {
+                    feedbackEl.classList.add('warning');
+                    iconEl.textContent = '⚠️';
+                    textEl.textContent = result.warnings.join('. ');
+                } else {
+                    feedbackEl.classList.add('good');
+                    iconEl.textContent = '✅';
+                    textEl.textContent = 'Image quality is excellent!';
+                }
+            }
+        };
+
+        /* ============================================
+           IMAGE COMPRESSION
+           ============================================ */
+        const ImageCompressor = {
+            /**
+             * Compress image blob
+             * @param {Blob} blob - Original image blob
+             * @param {number} quality - Compression quality (0-1)
+             * @returns {Promise<Blob>} Compressed image blob
+             */
+            async compress(blob, quality = 0.85) {
+                return new Promise((resolve) => {
+                    const img = new Image();
+                    const url = URL.createObjectURL(blob);
+
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        let width = img.width;
+                        let height = img.height;
+
+                        // Resize if too large
+                        const maxDimension = 1920;
+                        if (width > maxDimension || height > maxDimension) {
+                            if (width > height) {
+                                height = (height / width) * maxDimension;
+                                width = maxDimension;
+                            } else {
+                                width = (width / height) * maxDimension;
+                                height = maxDimension;
+                            }
+                        }
+
+                        canvas.width = width;
+                        canvas.height = height;
+
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+
+                        canvas.toBlob((compressedBlob) => {
+                            URL.revokeObjectURL(url);
+                            const originalSize = (blob.size / 1024).toFixed(2);
+                            const newSize = (compressedBlob.size / 1024).toFixed(2);
+                            Logger.info(`Image compressed: ${originalSize}KB → ${newSize}KB`);
+                            resolve(compressedBlob);
+                        }, 'image/jpeg', quality);
+                    };
+
+                    img.src = url;
+                });
+            }
+        };
+
+        /* ============================================
+           TAB NAVIGATION
+           ============================================ */
+        const TabManager = {
+            /**
+             * Initialize tab switching functionality
+             */
+            init() {
+                const navTabs = document.querySelectorAll('.nav-tab');
+                const tabContents = document.querySelectorAll('.tab-content');
+
+                navTabs.forEach(tab => {
+                    tab.addEventListener('click', () => this.switchTab(tab, navTabs, tabContents));
+                });
+
+                // Keyboard navigation (Alt + 1/2)
+                document.addEventListener('keydown', (e) => {
+                    if (e.altKey && e.key === '1') {
+                        document.getElementById('attendanceTabBtn').click();
+                    } else if (e.altKey && e.key === '2') {
+                        document.getElementById('dashboardTabBtn').click();
+                    }
+                });
+
+                Logger.info('Tab manager initialized');
+            },
+
+            /**
+             * Switch to a specific tab
+             * @param {HTMLElement} tab - The tab to switch to
+             * @param {NodeList} allTabs - All tab elements
+             * @param {NodeList} allContents - All tab content elements
+             */
+            switchTab(tab, allTabs, allContents) {
+                // Remove active class from all tabs
+                allTabs.forEach(t => {
+                    t.classList.remove('active');
+                    t.setAttribute('aria-selected', 'false');
+                });
+
+                // Add active class to clicked tab
+                tab.classList.add('active');
+                tab.setAttribute('aria-selected', 'true');
+
+                // Hide all tab contents
+                allContents.forEach(content => content.classList.remove('active'));
+
+                // Show selected tab content
+                const tabName = tab.getAttribute('data-tab');
+                const targetTab = document.getElementById(`${tabName}Tab`);
+                targetTab.classList.add('active');
+
+                Logger.info(`Switched to ${tabName} tab`);
+
+                // Load dashboard data when switched to
+                if (tabName === 'dashboard') {
+                    DashboardManager.loadData();
+                }
+
+                // Trigger haptic feedback
+                if ('vibrate' in navigator) {
+                    navigator.vibrate(30);
+                }
+            }
+        };
+
+        /* ============================================
+           CAMERA MANAGER
+           ============================================ */
+        const CameraManager = {
+            /**
+             * Initialize camera functionality
+             */
+            init() {
+                DOM.startCameraBtn.addEventListener('click', () => this.startCamera());
+                DOM.captureBtn.addEventListener('click', () => this.capturePhoto());
+                DOM.retakeBtn.addEventListener('click', () => this.retake());
+
+                Logger.info('Camera manager initialized');
+            },
+
+            /**
+             * Start camera stream
+             */
+            async startCamera() {
+                Logger.info('Starting camera...');
+                DOM.startCameraBtn.disabled = true;
+
+                try {
+                    State.stream = await navigator.mediaDevices.getUserMedia(CONFIG.camera);
+
+                    DOM.video.srcObject = State.stream;
+                    DOM.cameraContainer.classList.remove('hidden');
+                    DOM.captureBtn.disabled = false;
+                    DOM.startCameraBtn.innerHTML = '<span class="btn-icon">✓</span><span>Camera Active</span>';
+
+                    Toast.success('Camera Started', 'Position your face in the frame');
+                    Logger.success('Camera started successfully');
+
+                } catch (error) {
+                    Logger.error('Camera error', error);
+
+                    let errorMsg = 'Could not access camera. ';
+                    if (error.name === 'NotAllowedError') {
+                        errorMsg += 'Please allow camera permissions.';
+                    } else if (error.name === 'NotFoundError') {
+                        errorMsg += 'No camera found on this device.';
+                    } else if (error.name === 'NotReadableError') {
+                        errorMsg += 'Camera is in use by another app.';
+                    } else {
+                        errorMsg += error.message;
+                    }
+
+                    Toast.error('Camera Error', errorMsg, 8000);
+                    DOM.startCameraBtn.disabled = false;
+                }
+            },
+
+            /**
+             * Capture photo from camera
+             */
+            async capturePhoto() {
+                Logger.info('Capturing photo...');
+                DOM.captureBtn.disabled = true;
+
+                try {
+                    // Set canvas dimensions
+                    DOM.canvas.width = DOM.video.videoWidth;
+                    DOM.canvas.height = DOM.video.videoHeight;
+
+                    // Draw frame to canvas
+                    const ctx = DOM.canvas.getContext('2d');
+                    ctx.drawImage(DOM.video, 0, 0);
+
+                    // Convert to blob
+                    const blob = await new Promise(resolve => {
+                        DOM.canvas.toBlob(resolve, 'image/jpeg', CONFIG.upload.imageQuality);
+                    });
+
+                    if (!blob) {
+                        throw new Error('Failed to create image blob');
+                    }
+
+                    // Validate image quality
+                    const validation = await ImageValidator.validate(blob);
+                    ImageValidator.showFeedback(validation);
+
+                    if (!validation.isValid) {
+                        Toast.error('Invalid Image', validation.errors[0]);
+                        DOM.captureBtn.disabled = false;
+                        return;
+                    }
+
+                    // Compress if needed
+                    State.capturedBlob = blob.size > 1024 * 1024 ? 
+                        await ImageCompressor.compress(blob) : blob;
+
+                    // Show preview
+                    const url = URL.createObjectURL(State.capturedBlob);
+                    DOM.preview.src = url;
+                    DOM.previewContainer.classList.remove('hidden');
+
+                    // Enable submit button
+                    DOM.submitBtn.disabled = false;
+
+                    // Stop camera
+                    this.stopCamera();
+
+                    Toast.success('Photo Captured', 'Review your image and submit');
+                    Logger.success(`Photo captured: ${(State.capturedBlob.size / 1024).toFixed(2)}KB`);
+
+                } catch (error) {
+                    Logger.error('Capture error', error);
+                    Toast.error('Capture Failed', 'Please try again');
+                    DOM.captureBtn.disabled = false;
+                }
+            },
+
+            /**
+             * Retake photo
+             */
+            retake() {
+                DOM.previewContainer.classList.add('hidden');
+                DOM.qualityFeedback.classList.add('hidden');
+                DOM.submitBtn.disabled = true;
+                DOM.captureBtn.disabled = true;
+                DOM.startCameraBtn.disabled = false;
+                DOM.startCameraBtn.innerHTML = '<span class="btn-icon">🎥</span><span>Start Camera</span>';
+                State.capturedBlob = null;
+
+                Toast.info('Ready to Retake', 'Click Start Camera to try again');
+                Logger.info('Retake initiated');
+            },
+
+            /**
+             * Stop camera stream
+             */
+            stopCamera() {
+                if (State.stream) {
+                    State.stream.getTracks().forEach(track => {
+                        track.stop();
+                        Logger.info(`Stopped track: ${track.label}`);
+                    });
+                    DOM.video.srcObject = null;
+                    DOM.cameraContainer.classList.add('hidden');
+                    State.stream = null;
+                }
+            }
+        };
+
+        /* ============================================
+           UPLOAD MANAGER - FIXED VERSION
+           ============================================ */
+        const UploadManager = {
+            /**
+             * Initialize upload functionality
+             */
+            init() {
+                DOM.submitBtn.addEventListener('click', () => this.uploadAttendance());
+                Logger.info('Upload manager initialized');
+            },
+
+            /**
+             * Upload attendance photo to S3
+             */
+            async uploadAttendance() {
+                if (!State.capturedBlob) {
+                    Toast.error('No Photo', 'Please capture a photo first');
+                    return;
+                }
+
+                if (State.isUploading) {
+                    Toast.warning('Upload in Progress', 'Please wait...');
+                    return;
+                }
+
+                Logger.info('Starting upload...');
+                State.isUploading = true;
+                State.uploadAttempts = 0;
+                DOM.submitBtn.disabled = true;
+                DOM.uploadProgress.classList.remove('hidden');
+
+                try {
+                    // CRITICAL FIX: Refresh AWS credentials before upload
+                    await this.refreshCredentials();
+                    
+                    // Upload with retry logic
+                    await this.uploadWithRetry();
+                    
+                } catch (error) {
+                    Logger.error('Upload failed after retries', error);
+                    
+                    // Show specific error message
+                    let errorMsg = 'Failed to upload photo. ';
+                    if (error.code === 'CredentialsError' || error.code === 'InvalidIdentityPoolConfigurationException') {
+                        errorMsg += 'AWS authentication failed. Please contact administrator.';
+                    } else if (error.code === 'NetworkingError') {
+                        errorMsg += 'Network error. Please check your internet connection.';
+                    } else if (error.code === 'AccessDenied') {
+                        errorMsg += 'Permission denied. Please contact administrator.';
+                    } else {
+                        errorMsg += error.message || 'Unknown error occurred.';
+                    }
+                    
+                    Toast.error('Upload Failed', errorMsg, 10000);
+                    
+                } finally {
+                    State.isUploading = false;
+                    DOM.submitBtn.disabled = false;
+                    
+                    // Hide progress after short delay
+                    setTimeout(() => {
+                        DOM.uploadProgress.classList.add('hidden');
+                    }, 2000);
+                }
+            },
+
+            /**
+             * Refresh AWS Cognito credentials
+             * CRITICAL: This ensures valid credentials before upload
+             */
+            async refreshCredentials() {
+                return new Promise((resolve, reject) => {
+                    Logger.info('Refreshing AWS credentials...');
+                    
+                    AWS.config.credentials.refresh((error) => {
+                        if (error) {
+                            Logger.error('Credentials refresh failed', error);
+                            reject(error);
+                        } else {
+                            Logger.success('AWS credentials refreshed successfully');
+                            resolve();
+                        }
+                    });
+                });
+            },
+
+            /**
+             * Upload with exponential backoff retry
+             */
+            async uploadWithRetry() {
+                while (State.uploadAttempts < CONFIG.upload.maxRetries) {
+                    try {
+                        State.uploadAttempts++;
+                        Logger.info(`Upload attempt ${State.uploadAttempts}/${CONFIG.upload.maxRetries}`);
+                        
+                        this.updateProgress(
+                            10, 
+                            `Attempt ${State.uploadAttempts}/${CONFIG.upload.maxRetries}...`
+                        );
+
+                        await this.performUpload();
+                        
+                        // Success - exit retry loop
+                        return;
+
+                    } catch (error) {
+                        Logger.warn(`Upload attempt ${State.uploadAttempts} failed`, error);
+
+                        if (State.uploadAttempts < CONFIG.upload.maxRetries) {
+                            // Calculate delay with exponential backoff
+                            const delay = CONFIG.upload.retryDelay * Math.pow(2, State.uploadAttempts - 1);
+                            
+                            Toast.warning(
+                                'Retrying Upload',
+                                `Attempt ${State.uploadAttempts + 1}/${CONFIG.upload.maxRetries} in ${delay/1000}s...`,
+                                delay
+                            );
+                            
+                            this.updateProgress(
+                                5, 
+                                `Retrying in ${delay/1000} seconds...`
+                            );
+
+                            await new Promise(resolve => setTimeout(resolve, delay));
+                        } else {
+                            // All retries exhausted
+                            throw error;
+                        }
+                    }
+                }
+            },
+
+            /**
+             * Perform the actual S3 upload
+             */
+            async performUpload() {
+                const startTime = Date.now();
+
+                // Generate unique filename
+                const timestamp = Date.now();
+                const randomStr = Math.random().toString(36).substring(7);
+                const filename = `attendance_${timestamp}_${randomStr}.jpg`;
+
+                Logger.info(`Uploading file: ${filename}`);
+
+                // Prepare upload parameters
+                const uploadParams = {
+                    Key: filename,
+                    Body: State.capturedBlob,
+                    ContentType: 'image/jpeg',
+                    Metadata: {
+                        'uploaded-at': new Date().toISOString(),
+                        'client-timestamp': timestamp.toString(),
+                        'file-size': State.capturedBlob.size.toString()
+                    }
+                };
+
+                // Create upload with progress tracking
+                const upload = s3.upload(uploadParams);
+
+                // Track upload progress
+                upload.on('httpUploadProgress', (progress) => {
+                    const percent = Math.round((progress.loaded / progress.total) * 100);
+                    this.updateProgress(percent, 'Uploading...');
+                });
+
+                // Wait for upload to complete
+                const result = await upload.promise();
+                
+                const duration = Date.now() - startTime;
+                Logger.perf('S3 Upload', duration);
+                Logger.success('Upload successful', result.Location);
+
+                // Show success and wait for Lambda processing
+                this.updateProgress(100, 'Processing face recognition...');
+                
+                // Wait for Lambda to process (3 seconds)
+                await new Promise(resolve => setTimeout(resolve, 3000));
+
+                // Show success message
+                Toast.success(
+                    'Success!',
+                    'Attendance recorded successfully',
+                    5000
+                );
+
+                // Reset and offer dashboard view
+                setTimeout(async () => {
+                    const viewDashboard = await Modal.confirm(
+                        'Attendance Submitted',
+                        'Would you like to view the dashboard?'
+                    );
+
+                    if (viewDashboard) {
+                        document.getElementById('dashboardTabBtn').click();
+                    }
+
+                    this.resetForm();
+                }, 1000);
+            },
+
+            /**
+             * Update progress bar
+             * @param {number} percent - Progress percentage (0-100)
+             * @param {string} status - Status message
+             */
+            updateProgress(percent, status = 'Uploading...') {
+                DOM.progressBar.style.width = `${percent}%`;
+                DOM.progressBar.setAttribute('aria-valuenow', percent);
+                DOM.progressPercent.textContent = `${percent}%`;
+                DOM.progressStatus.textContent = status;
+            },
+
+            /**
+             * Reset form after successful upload
+             */
+            resetForm() {
+                DOM.previewContainer.classList.add('hidden');
+                DOM.qualityFeedback.classList.add('hidden');
+                DOM.submitBtn.disabled = true;
+                DOM.captureBtn.disabled = true;
+                DOM.startCameraBtn.disabled = false;
+                DOM.startCameraBtn.innerHTML = '<span class="btn-icon">🎥</span><span>Start Camera</span>';
+                State.capturedBlob = null;
+                this.updateProgress(0);
+                
+                Toast.info('Ready', 'You can capture another photo', 3000);
+                Logger.info('Form reset complete');
+            }
+        };
+
+        /* ============================================
+           DASHBOARD MANAGER
+           ============================================ */
+        const DashboardManager = {
+            /**
+             * Initialize dashboard functionality
+             */
+            init() {
+                // Filter buttons
+                document.querySelectorAll('.btn-filter').forEach(btn => {
+                    btn.addEventListener('click', (e) => this.changeFilter(e.target));
+                });
+
+                // Search input with debounce
+                let searchTimeout;
+                DOM.searchInput.addEventListener('input', (e) => {
+                    clearTimeout(searchTimeout);
+                    searchTimeout = setTimeout(() => {
+                        this.filterRecords(e.target.value);
+                    }, 300);
+                });
+
+                // Date range picker
+                DOM.applyDateRange.addEventListener('click', () => this.applyDateRange());
+
+                // Refresh button
+                DOM.refreshBtn.addEventListener('click', () => this.refreshData());
+
+                // Export button
+                DOM.exportBtn.addEventListener('click', () => this.exportToCSV());
+
+                // Auto-refresh
+                this.startAutoRefresh();
+
+                // Keyboard shortcut Alt+R for refresh
+                document.addEventListener('keydown', (e) => {
+                    if (e.altKey && e.key.toLowerCase() === 'r') {
+                        if (document.getElementById('dashboardTab').classList.contains('active')) {
+                            this.refreshData();
+                        }
+                    }
+                });
+
+                Logger.info('Dashboard manager initialized');
+            },
+
+            /**
+             * Load dashboard data
+             */
+            async loadData() {
+                await this.fetchAttendance(State.currentFilter);
+            },
+
+            /**
+             * Fetch attendance data from API
+             * @param {string} filterType - Filter type (today, week, month)
+             */
+            async fetchAttendance(filterType = 'today') {
+                try {
+                    Logger.info(`Fetching attendance: ${filterType}`);
+
+                    // Show skeleton loaders
+                    this.showSkeletonLoaders();
+
+                    // Hide previous content
+                    DOM.tableContainer.classList.add('hidden');
+                    DOM.errorContainer.classList.add('hidden');
+                    DOM.emptyState.classList.add('hidden');
+
+                    // Build API URL
+                    const apiUrl = `${CONFIG.aws.apiEndpoint}?type=${filterType}`;
+                    Logger.info(`API Request: ${apiUrl}`);
+
+                    const startTime = Date.now();
+                    const response = await fetch(apiUrl, {
+                        method: 'GET',
+                        headers: { 'Content-Type': 'application/json' }
+                    });
+
+                    const duration = Date.now() - startTime;
+                    Logger.perf('API Fetch', duration);
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                    }
+
+                    const data = await response.json();
+                    Logger.success(`Received ${data.records?.length || 0} records`);
+
+                    // Store records
+                    State.allRecords = data.records || [];
+                    State.filteredRecords = State.allRecords;
+
+                    // Update UI
+                    this.updateStatistics(data.statistics);
+                    this.updateTable(State.filteredRecords);
+                    this.updateLastUpdated();
+
+                    // Show appropriate container
+                    if (State.filteredRecords.length > 0) {
+                        DOM.tableContainer.classList.remove('hidden');
+                    } else {
+                        DOM.emptyState.classList.remove('hidden');
+                    }
+
+                } catch (error) {
+                    Logger.error('Fetch error', error);
+                    this.showError(error.message);
+                }
+            },
+
+            /**
+             * Show skeleton loaders
+             */
+            showSkeletonLoaders() {
+                DOM.statsGrid.innerHTML = `
+                    <div class="skeleton skeleton-stat"></div>
+                    <div class="skeleton skeleton-stat"></div>
+                    <div class="skeleton skeleton-stat"></div>
+                    <div class="skeleton skeleton-stat"></div>
+                `;
+            },
+
+            /**
+             * Update statistics cards
+             * @param {Object} stats - Statistics object
+             */
+            updateStatistics(stats = {}) {
+                const defaultStats = {
+                    totalRecords: 0,
+                    checkInCount: 0,
+                    checkOutCount: 0,
+                    uniqueEmployees: 0
+                };
+
+                const data = { ...defaultStats, ...stats };
+
+                DOM.statsGrid.innerHTML = `
+                    <div class="stat-card">
+                        <div class="stat-value" data-target="${data.totalRecords}">0</div>
+                        <div class="stat-label">Total Records</div>
+                        <div class="stat-icon">📋</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" data-target="${data.checkInCount}">0</div>
+                        <div class="stat-label">Check-Ins</div>
+                        <div class="stat-icon">✅</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" data-target="${data.checkOutCount}">0</div>
+                        <div class="stat-label">Check-Outs</div>
+                        <div class="stat-icon">🚪</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" data-target="${data.uniqueEmployees}">0</div>
+                        <div class="stat-label">Employees</div>
+                        <div class="stat-icon">👥</div>
+                    </div>
+                `;
+
+                // Animate numbers
+                document.querySelectorAll('.stat-value').forEach(el => {
+                    const target = parseInt(el.getAttribute('data-target'));
+                    this.animateNumber(el, 0, target, 1000);
+                });
+
+                Logger.info('Statistics updated', data);
+            },
+
+            /**
+             * Animate number counting
+             * @param {HTMLElement} element - Element to animate
+             * @param {number} start - Starting number
+             * @param {number} end - Ending number
+             * @param {number} duration - Animation duration in ms
+             */
+            animateNumber(element, start, end, duration) {
+                const range = end - start;
+                const increment = range / (duration / 16);
+                let current = start;
+
+                const timer = setInterval(() => {
+                    current += increment;
+                    if ((increment > 0 && current >= end) || (increment < 0 && current <= end)) {
+                        element.textContent = end;
+                        clearInterval(timer);
+                    } else {
+                        element.textContent = Math.floor(current);
+                    }
+                }, 16);
+            },
+
+            /**
+             * Update attendance table
+             * @param {Array} records - Attendance records
+             */
+            updateTable(records) {
+                DOM.tableBody.innerHTML = '';
+
+                if (!records || records.length === 0) {
+                    return;
+                }
+
+                // Sort by timestamp (newest first)
+                records.sort((a, b) => new Date(b.Timestamp) - new Date(a.Timestamp));
+
+                // Update record count
+                DOM.recordCount.textContent = `${records.length} record${records.length !== 1 ? 's' : ''}`;
+
+                // Populate table rows with animation
+                records.forEach((record, index) => {
+                    const row = this.createTableRow(record, index);
+                    DOM.tableBody.appendChild(row);
+                });
+
+                Logger.info(`Table updated with ${records.length} records`);
+            },
+
+            /**
+             * Create table row element
+             * @param {Object} record - Attendance record
+             * @param {number} index - Row index
+             * @returns {HTMLElement} Table row element
+             */
+            createTableRow(record, index) {
+                const row = document.createElement('tr');
+                row.style.animationDelay = `${index * CONFIG.dashboard.animationDelay}ms`;
+
+                // Format timestamp
+                const date = new Date(record.Timestamp);
+                const timeStr = date.toLocaleString('en-IN', {
+                    day: '2-digit',
+                    month: 'short',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: true
+                });
+
+                // Employee avatar (first letter)
+                const initial = (record.Name || record.EmployeeID || '?')[0].toUpperCase();
+                const avatar = `<span class="employee-avatar">${initial}</span>`;
+
+                // Status badge
+                const statusClass = record.Status === 'CheckIn' ? 'badge-checkin' : 'badge-checkout';
+                const statusBadge = `<span class="badge ${statusClass}">${record.Status}</span>`;
+
+                // Confidence with color coding
+                const confidence = parseFloat(record.Confidence || 0).toFixed(1);
+                let confidenceClass = 'confidence-low';
+                if (confidence >= 95) confidenceClass = 'confidence-high';
+                else if (confidence >= 80) confidenceClass = 'confidence-medium';
+
+                row.innerHTML = `
+                    <td>${timeStr}</td>
+                    <td>${avatar}${record.EmployeeID}</td>
+                    <td>${record.Name || 'N/A'}</td>
+                    <td>${record.Department || 'N/A'}</td>
+                    <td>${statusBadge}</td>
+                    <td class="${confidenceClass}">${confidence}%</td>
+                `;
+
+                return row;
+            },
+
+            /**
+             * Filter records based on search query
+             * @param {string} query - Search query
+             */
+            filterRecords(query) {
+                if (!query) {
+                    State.filteredRecords = State.allRecords;
+                } else {
+                    const lowerQuery = query.toLowerCase();
+                    State.filteredRecords = State.allRecords.filter(record => {
+                        return (
+                            (record.Name && record.Name.toLowerCase().includes(lowerQuery)) ||
+                            (record.EmployeeID && record.EmployeeID.toLowerCase().includes(lowerQuery)) ||
+                            (record.Department && record.Department.toLowerCase().includes(lowerQuery))
+                        );
+                    });
+                }
+
+                this.updateTable(State.filteredRecords);
+
+                if (State.filteredRecords.length === 0 && State.allRecords.length > 0) {
+                    DOM.tableContainer.classList.add('hidden');
+                    DOM.emptyState.classList.remove('hidden');
+                } else if (State.filteredRecords.length > 0) {
+                    DOM.tableContainer.classList.remove('hidden');
+                    DOM.emptyState.classList.add('hidden');
+                }
+
+                Logger.info(`Filtered to ${State.filteredRecords.length} records`);
+            },
+
+            /**
+             * Change filter
+             * @param {HTMLElement} button - Filter button element
+             */
+            changeFilter(button) {
+                // Update active state
+                document.querySelectorAll('.btn-filter').forEach(btn => {
+                    btn.classList.remove('active');
+                    btn.setAttribute('aria-pressed', 'false');
+                });
+                button.classList.add('active');
+                button.setAttribute('aria-pressed', 'true');
+
+                // Fetch data with new filter
+                State.currentFilter = button.getAttribute('data-filter');
+                StorageManager.savePreference('lastFilter', State.currentFilter);
+                
+                Logger.info(`Filter changed to: ${State.currentFilter}`);
+                this.fetchAttendance(State.currentFilter);
+            },
+
+            /**
+             * Apply custom date range
+             */
+            async applyDateRange() {
+                const dateFrom = DOM.dateFrom.value;
+                const dateTo = DOM.dateTo.value;
+
+                if (!dateFrom || !dateTo) {
+                    Toast.warning('Invalid Date Range', 'Please select both start and end dates');
+                    return;
+                }
+
+                if (new Date(dateFrom) > new Date(dateTo)) {
+                    Toast.error('Invalid Range', 'Start date must be before end date');
+                    return;
+                }
+
+                Logger.info(`Custom date range: ${dateFrom} to ${dateTo}`);
+                Toast.info('Custom Range', 'Feature coming soon - using default filter for now');
+                
+                // Note: This would require backend support for custom date ranges
+                // For now, fall back to default filter
+            },
+
+            /**
+             * Refresh dashboard data
+             */
+            async refreshData() {
+                DOM.refreshBtn.disabled = true;
+                DOM.refreshBtn.innerHTML = '<span class="btn-icon">⏳</span><span>Refreshing...</span>';
+                
+                DOM.lastUpdated.classList.add('updating');
+
+                await this.fetchAttendance(State.currentFilter);
+
+                DOM.refreshBtn.disabled = false;
+                DOM.refreshBtn.innerHTML = '<span class="btn-icon">🔄</span><span>Refresh</span>';
+                DOM.lastUpdated.classList.remove('updating');
+
+                Toast.success('Data Refreshed', 'Latest data loaded');
+            },
+
+            /**
+             * Export data to CSV
+             */
+            exportToCSV() {
+                if (State.filteredRecords.length === 0) {
+                    Toast.warning('No Data', 'No records to export');
+                    return;
+                }
+
+                try {
+                    const headers = ['Timestamp', 'Employee ID', 'Name', 'Department', 'Status', 'Confidence'];
+                    const rows = State.filteredRecords.map(record => {
+                        const date = new Date(record.Timestamp);
+                        return [
+                            date.toISOString(),
+                            record.EmployeeID || '',
+                            record.Name || '',
+                            record.Department || '',
+                            record.Status || '',
+                            record.Confidence || ''
+                        ];
+                    });
+
+                    let csvContent = headers.join(',') + '\n';
+                    rows.forEach(row => {
+                        csvContent += row.map(cell => `"${cell}"`).join(',') + '\n';
+                    });
+
+                    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    const filename = `attendance_${State.currentFilter}_${Date.now()}.csv`;
+                    
+                    link.setAttribute('href', url);
+                    link.setAttribute('download', filename);
+                    link.style.visibility = 'hidden';
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+
+                    Toast.success('Export Complete', `Downloaded ${filename}`);
+                    Logger.success(`Exported ${State.filteredRecords.length} records to CSV`);
+
+                } catch (error) {
+                    Logger.error('Export failed', error);
+                    Toast.error('Export Failed', 'Could not create CSV file');
+                }
+            },
+
+            /**
+             * Update last updated timestamp
+             */
+            updateLastUpdated() {
+                const now = new Date();
+                const timeStr = now.toLocaleTimeString('en-IN', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit'
+                });
+                DOM.lastUpdated.querySelector('span:last-child').textContent = `Last updated: ${timeStr}`;
+            },
+
+            /**
+             * Show error message
+             * @param {string} message - Error message
+             */
+            showError(message) {
+                DOM.errorContainer.classList.remove('hidden');
+                DOM.errorMessage.textContent = `Error loading data: ${message}. Please check your API Gateway configuration or try again later.`;
+            },
+
+            /**
+             * Start auto-refresh interval
+             */
+            startAutoRefresh() {
+                this.stopAutoRefresh(); // Clear any existing interval
+
+                State.autoRefreshInterval = setInterval(() => {
+                    if (document.getElementById('dashboardTab').classList.contains('active') && 
+                        ConnectionMonitor.isOnline) {
+                        Logger.info('Auto-refresh triggered');
+                        this.fetchAttendance(State.currentFilter);
+                    }
+                }, CONFIG.dashboard.autoRefreshInterval);
+
+                Logger.info('Auto-refresh started (10 second interval)');
+            },
+
+            /**
+             * Stop auto-refresh interval
+             */
+            stopAutoRefresh() {
+                if (State.autoRefreshInterval) {
+                    clearInterval(State.autoRefreshInterval);
+                    State.autoRefreshInterval = null;
+                    Logger.info('Auto-refresh stopped');
+                }
+            }
+        };
+
+        /* ============================================
+           AWS CREDENTIALS VALIDATION - FIXED
+           ============================================ */
+        const validateAWSCredentials = async () => {
+            try {
+                Logger.info('Validating AWS credentials...');
+                
+                // Test credentials by attempting to get them
+                await new Promise((resolve, reject) => {
+                    AWS.config.credentials.get((err) => {
+                        if (err) {
+                            reject(err);
+                        } else {
+                            // Verify we actually have credentials
+                            if (!AWS.config.credentials.accessKeyId) {
+                                reject(new Error('No access key ID available'));
+                            } else {
+                                resolve();
+                            }
+                        }
+                    });
+                });
+
+                Logger.success('AWS credentials validated successfully');
+                Logger.info('Access Key ID:', AWS.config.credentials.accessKeyId.substring(0, 10) + '...');
+                return true;
+
+            } catch (error) {
+                Logger.error('AWS credentials validation failed', error);
+                
+                Toast.error(
+                    'AWS Configuration Error',
+                    'Failed to authenticate with AWS. Please refresh the page or contact administrator.',
+                    10000
+                );
+                
+                return false;
+            }
+        };
+
+        /* ============================================
+           PERFORMANCE MONITORING
+           ============================================ */
+        const PerformanceMonitor = {
+            init() {
+                if (window.performance && window.performance.timing) {
+                    window.addEventListener('load', () => {
+                        setTimeout(() => {
+                            const perfData = window.performance.timing;
+                            const pageLoadTime = perfData.loadEventEnd - perfData.navigationStart;
+                            Logger.perf('Page Load', pageLoadTime);
+
+                            if (pageLoadTime > 5000) {
+                                Logger.warn('Slow page load detected', `${pageLoadTime}ms`);
+                            }
+                        }, 0);
+                    });
+                }
+            }
+        };
+
+        /* ============================================
+           INITIALIZATION
+           ============================================ */
+        const App = {
+            /**
+             * Initialize application
+             */
+            async init() {
+                try {
+                    Logger.info('='.repeat(60));
+                    Logger.info('AWS Serverless Attendance System - Enterprise Edition');
+                    Logger.info('='.repeat(60));
+                    Logger.info(`Environment: ${window.location.hostname}`);
+                    Logger.info(`User Agent: ${navigator.userAgent}`);
+                    Logger.info(`Screen: ${window.screen.width}x${window.screen.height}`);
+                    Logger.info(`AWS Region: ${CONFIG.aws.region}`);
+                    Logger.info(`Identity Pool: ${CONFIG.aws.identityPoolId}`);
+                    Logger.info(`S3 Bucket: ${CONFIG.aws.bucketName}`);
+                    Logger.info(`API Endpoint: ${CONFIG.aws.apiEndpoint}`);
+                    Logger.info('='.repeat(60));
+
+                    // Initialize components
+                    Toast.init();
+                    ConnectionMonitor.init();
+                    TabManager.init();
+                    CameraManager.init();
+                    UploadManager.init();
+                    DashboardManager.init();
+                    PerformanceMonitor.init();
+
+                    // Validate AWS credentials
+                    await validateAWSCredentials();
+
+                    // Load saved preferences
+                    const savedFilter = StorageManager.getPreference('lastFilter', 'today');
+                    if (savedFilter !== 'today') {
+                        const filterBtn = document.querySelector(`[data-filter="${savedFilter}"]`);
+                        if (filterBtn) filterBtn.click();
+                    }
+
+                    // Show welcome message
+                    setTimeout(() => {
+                        Toast.success(
+                            'System Ready',
+                            'AWS Serverless Attendance System initialized successfully',
+                            4000
+                        );
+                    }, 500);
+
+                    Logger.success('Application initialized successfully');
+
+                } catch (error) {
+                    Logger.error('Initialization failed', error);
+                    Toast.error(
+                        'Initialization Error',
+                        'Failed to start application. Please refresh the page.',
+                        0
+                    );
+                }
+            }
+        };
+
+        /* ============================================
+           PAGE VISIBILITY HANDLING
+           ============================================ */
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                DashboardManager.stopAutoRefresh();
+                Logger.info('Page hidden - auto-refresh paused');
+            } else {
+                DashboardManager.startAutoRefresh();
+                Logger.info('Page visible - auto-refresh resumed');
+            }
+        });
+
+        /* ============================================
+           CLEANUP ON PAGE UNLOAD
+           ============================================ */
+        window.addEventListener('beforeunload', () => {
+            if (State.stream) {
+                State.stream.getTracks().forEach(track => track.stop());
+            }
+            DashboardManager.stopAutoRefresh();
+            Logger.info('Application cleanup completed');
+        });
+
+        /* ============================================
+           GLOBAL ERROR HANDLING
+           ============================================ */
+        window.addEventListener('error', (event) => {
+            Logger.error('Global error', event.error);
+        });
+
+        window.addEventListener('unhandledrejection', (event) => {
+            Logger.error('Unhandled promise rejection', event.reason);
+        });
+
+        /* ============================================
+           CONSOLE WELCOME MESSAGE
+           ============================================ */
+        console.log('%c AWS Serverless Attendance System - Enterprise Edition ', 
+            'background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%); color: #fff; font-size: 18px; padding: 10px; border-radius: 5px; font-weight: bold;');
+        console.log('%c Built with AWS Rekognition, Lambda, DynamoDB, S3 & API Gateway ', 
+            'color: #3498db; font-size: 14px; font-weight: 600;');
+        console.log('%c Version 2.0.0 | © 2025 | Enterprise Grade ', 
+            'color: #7f8c8d; font-size: 12px;');
+        console.log('%c GitHub: https://github.com/yourproject ', 
+            'color: #27ae60; font-size: 11px;');
+        console.log('%c ⚡ Performance optimized | 📱 Mobile responsive | ♿ Accessible ', 
+            'color: #f39c12; font-size: 11px; font-weight: 600;');
+
+        /* ============================================
+           START APPLICATION
+           ============================================ */
+        window.addEventListener('DOMContentLoaded', () => {
+            App.init();
+        });
+
+    </script>
+</body>
+</html>
